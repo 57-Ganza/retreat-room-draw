@@ -1,0 +1,32 @@
+{% extends "layout.html" %}
+
+{% block title %}Admin Login{% endblock %}
+{% block body_class %}center-page{% endblock %}
+
+{% block content %}
+<main class="container">
+    <section class="hero-card">
+        <p class="eyebrow">Organizer access</p>
+        <h1>Admin Login</h1>
+        <p class="subtitle">Only retreat organizers can manage rooms, assignments, and reports.</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="flash {{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="POST" class="stack">
+            <label for="username">Username</label>
+            <input id="username" type="text" name="username" placeholder="admin" required>
+
+            <label for="password">Password</label>
+            <input id="password" type="password" name="password" placeholder="Password" required>
+
+            <button type="submit">Login</button>
+        </form>
+
+        <a href="{{ url_for('index') }}" class="text-link">Back to participant page</a>
+    </section>
+</main>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "layout.html" %}
+
+{% block title %}Retreat Room Draw{% endblock %}
+{% block body_class %}center-page{% endblock %}
+
+{% block content %}
+<main class="container">
+    <section class="hero-card">
+        <p class="eyebrow">Fair room assignment</p>
+        <h1>Retreat Room Draw</h1>
+        <p class="subtitle">Enter your full name once. The system will randomly assign you an available room.</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="flash {{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <form action="{{ url_for('draw') }}" method="POST" class="stack">
+            <label for="name">Full name</label>
+            <input id="name" type="text" name="name" placeholder="Example: Lucio Ganza" required>
+            <button type="submit">Draw My Room</button>
+        </form>
+
+        <p class="small-note">No one can choose a room manually. Every draw is random and fair.</p>
+
+        <a href="{{ url_for('login') }}" class="admin-secret">Organizer Login</a>
+    </section>
+</main>
+{% endblock %}

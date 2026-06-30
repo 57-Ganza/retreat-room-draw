@@ -1,0 +1,198 @@
+{% extends "layout.html" %}
+
+{% block title %}Admin Portal{% endblock %}
+{% block body_class %}admin-page{% endblock %}
+
+{% block content %}
+<main class="dashboard">
+
+    <header class="dashboard-header">
+        <div>
+            <p class="eyebrow light">Retreat management</p>
+            <h1>Admin Portal</h1>
+            <p class="header-subtitle">Manage rooms, monitor capacity, and export the full assignment report.</p>
+        </div>
+
+        <div class="header-actions">
+            <a href="{{ url_for('export_pdf') }}" class="secondary-btn">Export PDF</a>
+            <a href="{{ url_for('logout') }}" class="secondary-btn outline">Logout</a>
+        </div>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <section class="stats-grid">
+        <div class="stat-card">
+            <span>Total rooms</span>
+            <strong>{{ total_rooms }}</strong>
+        </div>
+
+        <div class="stat-card">
+            <span>Total capacity</span>
+            <strong>{{ total_capacity }}</strong>
+        </div>
+
+        <div class="stat-card">
+            <span>Assigned</span>
+            <strong>{{ total_assigned }}</strong>
+        </div>
+
+        <div class="stat-card">
+            <span>Remaining</span>
+            <strong>{{ remaining_spaces }}</strong>
+        </div>
+
+        <div class="stat-card wide">
+            <span>Occupancy</span>
+            <strong>{{ occupancy_percent }}%</strong>
+
+            <div class="progress">
+                <div style="width: {{ occupancy_percent }}%"></div>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-heading">
+            <div>
+                <h2>Add available room</h2>
+                <p>Add each room and its maximum number of people.</p>
+            </div>
+        </div>
+
+        <form action="{{ url_for('add_room') }}" method="POST" class="room-form">
+            <input type="text" name="room_number" placeholder="Room number e.g. Room 12" required>
+            <input type="number" name="capacity" placeholder="Capacity" min="1" required>
+            <button type="submit">Add Room</button>
+        </form>
+    </section>
+
+    <section class="panel">
+        <div class="panel-heading">
+            <div>
+                <h2>Rooms available</h2>
+                <p>Edit room numbers, update capacities, and see which rooms are full.</p>
+            </div>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Room</th>
+                        <th>Capacity</th>
+                        <th>Occupied</th>
+                        <th>Remaining</th>
+                        <th>Status</th>
+                        <th>Save</th>
+                        <th>Delete</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for room in rooms %}
+                    <tr>
+                        <form action="{{ url_for('edit_room', room_id=room.id) }}" method="POST">
+                            <td>
+                                <input class="table-input" type="text" name="room_number" value="{{ room.room_number }}" required>
+                            </td>
+
+                            <td>
+                                <input class="table-input" type="number" name="capacity" value="{{ room.capacity }}" min="{{ room.occupied }}" required>
+                            </td>
+
+                            <td>{{ room.occupied }}</td>
+                            <td>{{ room.remaining }}</td>
+                            <td><span class="badge {{ room.status|lower }}">{{ room.status }}</span></td>
+                            <td><button class="mini-btn" type="submit">Save</button></td>
+                        </form>
+
+                        <td>
+                            {% if room.occupied == 0 %}
+                                <form action="{{ url_for('delete_room', room_id=room.id) }}" method="POST" onsubmit="return confirm('Delete this room?')">
+                                    <button class="mini-btn danger" type="submit">Delete</button>
+                                </form>
+                            {% else %}
+                                <span class="muted">In use</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="empty-state">No rooms yet. Add rooms above first.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-heading">
+            <div>
+                <h2>Assignment report</h2>
+                <p>See who is in which room and when they drew it.</p>
+            </div>
+        </div>
+
+        <input type="text" id="searchInput" class="search-input" placeholder="Search participant name...">
+
+        <div class="table-wrap">
+            <table id="assignmentTable">
+                <thead>
+                    <tr>
+                        <th>Participant</th>
+                        <th>Room</th>
+                        <th>Date assigned</th>
+                        <th>Remove</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for assignment in assignments %}
+                    <tr>
+                        <td>{{ assignment.participant_name }}</td>
+                        <td>{{ assignment.room.room_number }}</td>
+                        <td>{{ assignment.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+
+                        <td>
+                            <form action="{{ url_for('delete_assignment', assignment_id=assignment.id) }}" method="POST" onsubmit="return confirm('Remove this assignment?')">
+                                <button class="mini-btn danger" type="submit">Remove</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" class="empty-state">No assignments yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel danger-panel">
+        <div class="panel-heading">
+            <div>
+                <h2>Danger zone</h2>
+                <p>Use these controls carefully.</p>
+            </div>
+        </div>
+
+        <div class="danger-actions">
+            <form action="{{ url_for('reset_assignments') }}" method="POST" onsubmit="return confirm('Reset all assignments? Rooms will remain.')">
+                <button type="submit" class="danger-btn">Reset Assignments Only</button>
+            </form>
+
+            <form action="{{ url_for('reset_all') }}" method="POST" onsubmit="return confirm('Delete all rooms and all assignments?')">
+                <button type="submit" class="danger-btn">Reset Everything</button>
+            </form>
+        </div>
+    </section>
+
+</main>
+{% endblock %}
